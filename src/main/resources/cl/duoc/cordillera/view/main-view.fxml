@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="cl.duoc.cordillera.controller.MainController"
+      spacing="8" prefWidth="1280" prefHeight="720" style="-fx-font-size: 13px;">
+    <padding>
+        <Insets top="16" right="16" bottom="16" left="16"/>
+    </padding>
+
+    <Label text="Cordillera Motors — Venta y reserva de vehículos" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+
+    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab fx:id="tabVehiculos" text="Vehículos">
+            <fx:include fx:id="vehiculos" source="vehiculos-view.fxml"/>
+        </Tab>
+        <Tab fx:id="tabClientes" text="Clientes">
+            <fx:include fx:id="clientes" source="clientes-view.fxml"/>
+        </Tab>
+    </TabPane>
+</VBox>

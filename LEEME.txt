@@ -1,0 +1,82 @@
+CORDILLERA MOTORS - VENTA Y RESERVA DE VEHÍCULOS
+================================================
+
+Aplicación de escritorio (JavaFX + JDBC) para registrar las unidades en venta,
+conocer su estado comercial y calcular el precio final al público.
+
+Ejecución: clase cl.duoc.cordillera.Launcher (o mvn javafx:run).
+
+Puesta en marcha
+  1. Ejecuta el script de tu motor: scripts/cordillera_mysql.sql o scripts/cordillera_oracle.sql
+  2. Ajusta URL, USUARIO y CLAVE en conexion/ConexionBD.
+  3. Para Oracle, agrega el conector JDBC de Oracle en el pom.xml (el pom trae el de MySQL).
+
+
+ESTRUCTURA
+----------
+cl.duoc.cordillera
+  Launcher, App              Inicio de la aplicación.
+  model/                     Vehiculo, Automovil, Suv, Camioneta, Financiable, Cliente y enums.
+  dao/                       VehiculoDAO, ClienteDAO (+ implementaciones JDBC) y PersistenciaException.
+  conexion/ConexionBD        Datos de conexión.
+  controller/                MainController (pestañas), VehiculoController, ClienteController.
+resources/cl/duoc/cordillera/view
+  main-view.fxml, vehiculos-view.fxml, clientes-view.fxml
+scripts/                     Scripts de base de datos (MySQL y Oracle).
+
+
+MODELO
+------
+Vehiculo (abstracta) implements Financiable
+  codigo          AAA-0000 con AAA = AUT, SUV o CAM según el tipo (AUT-1024, SUV-3089).
+  marca, modelo   No vacíos.
+  anio            Entre 2015 y el año actual.
+  kilometraje     No negativo.
+  precioBase      Entre $5.000.000 y $120.000.000.
+  estado          Disponible -> Reservado -> En facturación -> Entregado (en ese orden).
+  cliente         Cliente asociado (null mientras está Disponible).
+  calcularPrecioFinal()           Precio final al público (según el tipo).
+  avanzarEstado(Cliente)          Pasa al siguiente estado; al reservar exige cliente.
+  Los set lanzan IllegalArgumentException con un mensaje si el dato es inválido.
+
+Automovil     carrocería (sedán, hatchback, coupé), transmisión (manual, automática)
+              Precio final = base + $350.000 (inscripción) + $600.000 si es automática.
+Suv           tracción (4x2, 4x4, AWD), corridas de asientos (2 a 3)
+              Precio final = base + 5% (equipamiento) + $850.000 si tiene 3 corridas.
+Camioneta     cabina (simple, doble), capacidad de carga (500 a 1.500 kg)
+              Precio final = base + $450.000 (acondicionamiento) + $700.000 si carga > 1.000 kg.
+
+Financiable (interfaz, la implementan todos los vehículos)
+  double calcularPieMinimo()          20% del precio final.
+  String generarResumenCotizacion()   Resumen: precio base, final, pie, saldo, estado y cliente.
+
+Cliente
+  RUT (se valida el dígito verificador), nombre completo, teléfono de 9 dígitos y correo.
+  Un cliente puede tener varios vehículos; cada vehículo apunta a un solo cliente.
+
+
+REGLAS DE NEGOCIO (evitan reservas duplicadas)
+----------------------------------------------
+- Una unidad solo puede avanzar un estado a la vez y en orden; Entregado es el final.
+- Para reservar (Disponible -> Reservado) se debe elegir un cliente.
+- VehiculoDAO.cambiarEstado actualiza solo si la unidad sigue en el estado anterior:
+  si otro vendedor ya la reservó, la operación se rechaza y se refresca la tabla.
+- La base de datos exige que Disponible no tenga cliente y que los demás estados sí.
+- El código de unidad es único.
+- Solo se pueden eliminar unidades Disponibles; un cliente con vehículos no se puede eliminar.
+
+
+ACCESO A DATOS
+--------------
+VehiculoDAO: obtenerTodos, obtenerPorCliente(rut), insertar, actualizar,
+             cambiarEstado(vehiculo, estadoAnterior), eliminar(id)
+ClienteDAO:  obtenerTodos, insertar, actualizar, eliminar(rut)
+Todas lanzan PersistenciaException si la operación no puede completarse;
+la ventana muestra getMessage() en el área de mensajes.
+
+
+VENTANA
+-------
+Pestaña Vehículos: formulario por tipo, tabla (precio base, precio final, estado, cliente) y
+  botones Editar, Eliminar, Avanzar estado y Ver cotización.
+Pestaña Clientes: formulario, tabla y lista de vehículos asociados al cliente seleccionado.
